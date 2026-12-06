@@ -143,7 +143,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
   <label class="btn">Pick or record a clip<input id="rec" type="file" accept="audio/*" hidden></label>
   <div class="row"><button id="play" type="button">Play it</button><button id="del" type="button">Remove</button></div>
   <p class="note" id="recst">No clip yet, so the phone's voice cheers instead.</p>
-  <label class="chk"><input type="checkbox" id="words" checked> Say each animal's name after its noise</label>
+  <label for="mode">What pops up<select id="mode"><option value="animals">Animals</option><option value="things">Things (toys, vehicles, food, home)</option><option value="both">Both</option></select></label>
+  <label class="chk"><input type="checkbox" id="words" checked> Say what it is after its sound</label>
   <label class="chk"><input type="checkbox" id="vibe" checked> Buzz on every tap</label>
   <p class="note" id="vibenote" hidden>This browser can't make the phone buzz.</p>
   <label for="vsel">Voice<select id="vsel"></select></label>
@@ -160,7 +161,7 @@ const $=id=>document.getElementById(id);
 const field=$('field'),cv=$('fx'),cx=cv.getContext('2d'),giantEl=$('giant'),panel=$('panel');
 /* ---------- settings ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('pm-'+k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('pm-'+k,v)}catch(e){}}};
-let mixVoices=store.get('mix','1')==='1',kidName=store.get('name',''),sayWords=store.get('words','1')==='1',vibeOn=store.get('vibe','1')==='1',buzzMissed=false;
+let mode=store.get('mode','animals'),mixVoices=store.get('mix','1')==='1',kidName=store.get('name',''),sayWords=store.get('words','1')==='1',vibeOn=store.get('vibe','1')==='1',buzzMissed=false;
 /* ---------- audio ---------- */
 let ac=null,cheerBuf=null,cheerRaw=null,VS=1,PM=1,master=null,RAWOUT=false;
 /* every sound goes through one gentle compressor and limiter, so nothing can spike */
@@ -170,7 +171,7 @@ function OUT(){if(RAWOUT)return ac.destination;if(!master||master.context!==ac){
   const l=ac.createDynamicsCompressor();l.threshold.value=-6;l.knee.value=0;l.ratio.value=20;l.attack.value=.001;l.release.value=.1;
   const g=ac.createGain();g.gain.value=MASTER;c.connect(l);l.connect(g);g.connect(ac.destination);master=c;}return master;}
 /* loudness of each sound, measured offline through a phone-speaker filter and matched to one level */
-const G={"pop": 0.841, "giggle": 1.66, "peek": 0.93, "twinkle": 1.072, "magic": 0.891, "song": 1.216, "rumble": 0.473, "crunch": 1.514, "balloon": 0.575, "bubble": 0.759, "flake": 0.966, "sqpop": 0.741, "deflate": 0.575, "flyfood": 0.822, "babypeep": 1.23, "inflate": 0.484, "babyreal": 0.341, "babysyn": 1.303},GR={"cow": 0.531, "pig": 1.429, "sheep": 0.589, "dog": 0.457, "cat": 0.525, "rooster": 0.473, "chicken": 0.767, "frog": 0.841, "bird": 0.871},GS={"quack": 1.884, "peep": 1.567, "squeak": 1.799, "roar": 0.519, "trumpet": 1.189, "monkey": 1.189, "hiss": 0.684, "buzz": 0.851, "hoot": 0.32, "grr": 0.543, "magic": 1.122, "neigh": 1.023, "heehaw": 1.245, "gobble": 1.66, "sniff": 1.084, "squawk": 1.396, "dolphin": 1.318, "whale": 0.385, "blub": 1.603, "bloop": 2.371, "click": 1.567, "honk": 2.63};
+const G={"pop": 0.841, "giggle": 1.66, "peek": 0.93, "twinkle": 1.072, "magic": 0.891, "song": 1.216, "rumble": 0.473, "crunch": 1.514, "balloon": 0.575, "bubble": 0.759, "flake": 0.966, "sqpop": 0.741, "deflate": 0.575, "flyfood": 0.822, "babypeep": 1.23, "inflate": 0.484, "babyreal": 0.341, "babysyn": 1.303},GR={"cow": 0.531, "pig": 1.429, "sheep": 0.589, "dog": 0.457, "cat": 0.525, "rooster": 0.473, "chicken": 0.767, "frog": 0.841, "bird": 0.871},GS={"quack": 1.884, "peep": 1.567, "squeak": 1.799, "roar": 0.519, "trumpet": 1.189, "monkey": 1.189, "hiss": 0.684, "buzz": 0.851, "hoot": 0.32, "grr": 0.543, "magic": 1.122, "neigh": 1.023, "heehaw": 1.245, "gobble": 1.66, "sniff": 1.084, "squawk": 1.396, "dolphin": 1.318, "whale": 0.385, "blub": 1.603, "bloop": 2.371, "click": 1.567, "honk": 2.63, "carbeep": 0.902, "bushorn": 0.891, "choo": 1.047, "plane": 1.135, "boathorn": 0.61, "bikebell": 0.881, "siren": 0.861, "putt": 2.239, "rocket": 1.047, "chop": 2.188, "whee": 1.135, "boing": 0.389, "squeaky": 1.084, "drum": 1.365, "strum": 1.148, "toot": 1.122, "wind": 1.216, "scribble": 1.318, "bell": 0.923, "clink": 0.933, "kettle": 0.363, "step": 1.567, "swish": 0.661, "pop": 0.989, "page": 0.871, "ring": 1.396, "ticktock": 0.891, "jingle": 2.065, "brush": 0.891, "rain": 1.216, "snore": 1.884, "creak": 2.455, "glug": 1.641, "crunchy": 1.679, "yummy": 0.495};
 const FX=(n,f)=>(...a)=>scaled(G[n],()=>f(...a));
 /* runs f with every sound it makes scaled by k */
 function scaled(k,f){const o=VS;VS=o*k;try{return f()}finally{VS=o}}
@@ -199,6 +200,10 @@ function vox({type='sawtooth',pts,dur,filt='bandpass',ff=1000,ffPts=null,fq=2,vo
   if(trem){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=tremr;lg.gain.value=vol*trem;l.connect(lg);lg.connect(g.gain);lfos.push(l);}
   o.start(t);o.stop(t+dur+.05);lfos.forEach(l=>{l.start(t);l.stop(t+dur+.05)});
 }
+function sweep(dur,vol,when,f0,f1){if(!ac)return;const t=ac.currentTime+when,n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n);
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(f0*PM,t);f.frequency.exponentialRampToValueAtTime(f1*PM,t+dur);g.gain.value=vol*VS;
+  s.connect(f);f.connect(g);g.connect(OUT());s.start(t);}
 function noise(dur,vol,when=0,ff=1500){
   if(!ac)return;const t=ac.currentTime+when,n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
@@ -235,6 +240,41 @@ const SYN={
   hoot:()=>{[0,.45].forEach(w=>vox({type:'sine',pts:[[0,430],[1,360]],dur:.38,filt:'lowpass',ff:2000,fq:1,vol:.5,when:w}));return .85},
   grr:()=>{vox({pts:[[0,180],[.5,220],[1,160]],dur:.8,filt:'lowpass',ff:1300,fq:3,vol:.55,trem:.35,tremr:22});return .8},
   magic:()=>{sMagic();return .7},
+  carbeep:()=>{[0,.25].forEach(w=>vox({type:'square',pts:[[0,520],[1,520]],dur:.16,ff:1500,fq:1,vol:.3,when:w}));return .45},
+  bushorn:()=>{vox({type:'square',pts:[[0,350],[1,350]],dur:.5,ff:1200,fq:1,vol:.25});vox({type:'square',pts:[[0,440],[1,440]],dur:.5,ff:1400,fq:1,vol:.2});return .55},
+  choo:()=>{for(let i=0;i<4;i++)noise(.12,.5,i*.18,1500);vox({type:'triangle',pts:[[0,880],[1,880]],dur:.6,ff:2000,fq:1,vol:.3,when:.75});vox({type:'triangle',pts:[[0,1100],[1,1100]],dur:.6,ff:2200,fq:1,vol:.25,when:.75});return 1.4},
+  plane:()=>{sweep(1.3,.9,0,400,2400);return 1.3},
+  boathorn:()=>{vox({pts:[[0,230],[1,220]],dur:.9,filt:'lowpass',ff:1100,fq:2,vol:.5});return .95},
+  bikebell:()=>{[0,.28].forEach(w=>{tone(2200,.5,'sine',.25,w);tone(2650,.35,'sine',.12,w)});return .75},
+  siren:()=>{[0,.35,.7,1.05].forEach((w,i)=>vox({type:'triangle',pts:[[0,i%2?560:740],[1,i%2?560:740]],dur:.33,ff:1400,fq:1,vol:.4,when:w}));return 1.4},
+  putt:()=>{for(let i=0;i<7;i++)noise(.06,.6,i*.11,700);return .8},
+  rocket:()=>{sweep(1.3,.9,0,300,3500);tone(300,1.2,'sine',.15,0,1500);return 1.3},
+  chop:()=>{for(let i=0;i<9;i++)noise(.05,.6,i*.09,900);return .85},
+  whee:()=>{tone(600,.6,'sine',.3,0,1700);return .6},
+  boing:()=>{vox({type:'triangle',pts:[[0,300],[.3,750],[1,380]],dur:.55,filt:'lowpass',ff:3000,fq:1,vol:.45,vib:25,vibr:12});return .6},
+  squeaky:()=>{[0,.2].forEach(w=>tone(1100,.15,'sine',.3,w,1600));return .4},
+  drum:()=>{[0,.3].forEach(w=>{tone(260,.3,'sine',.5,w,130);noise(.05,.4,w,1800)});return .65},
+  strum:()=>{[392,494,587,784,988].forEach((f,i)=>tone(f,.9,'triangle',.18,i*.035));return .9},
+  toot:()=>{[0,.3].forEach(w=>vox({type:'square',pts:[[0,520],[1,540]],dur:.24,ff:1500,fq:2,vol:.3,when:w}));return .6},
+  wind:()=>{sweep(1.1,.8,0,700,1800);return 1.1},
+  scribble:()=>{for(let i=0;i<7;i++)noise(.07,.4,i*.08,3000+Math.random()*1500);return .6},
+  bell:()=>{tone(1320,1,'sine',.3,0);tone(2640,.5,'sine',.1,0);tone(1047,1,'sine',.3,.45);tone(2094,.5,'sine',.1,.45);return 1.2},
+  clink:()=>{[0,.22].forEach(w=>{tone(3000,.25,'sine',.25,w);tone(4100,.18,'sine',.12,w)});return .5},
+  kettle:()=>{vox({type:'sine',pts:[[0,1700],[1,2300]],dur:1,filt:'lowpass',ff:4000,fq:1,vol:.3,vib:40,vibr:9});return 1},
+  step:()=>{[0,.32].forEach(w=>noise(.09,.7,w,900));return .45},
+  swish:()=>{sweep(.45,.8,0,2000,4500);return .45},
+  pop:()=>{tone(400,.12,'sine',.4,0,1300);noise(.03,.4,0,2500);return .3},
+  page:()=>{[0,.3].forEach(w=>sweep(.22,.7,w,1500,4000));return .55},
+  ring:()=>{for(let r=0;r<2;r++)for(let i=0;i<10;i++)tone(i%2?1700:1400,.05,'sine',.25,r*.75+i*.05);return 1.3},
+  ticktock:()=>{[[0,4000],[.35,2800],[.7,4000],[1.05,2800]].forEach(([w,f])=>noise(.03,.8,w,f));return 1.1},
+  jingle:()=>{for(let i=0;i<9;i++)tone(3000+Math.random()*2000,.08,'sine',.12,i*.06);return .6},
+  brush:()=>{for(let i=0;i<5;i++)sweep(.14,.6,i*.16,2500,4500);return .8},
+  rain:()=>{for(let i=0;i<14;i++)noise(.03,.5,Math.random()*1,2000+Math.random()*2000);return 1},
+  snore:()=>{vox({pts:[[0,240],[1,300]],dur:.8,ff:800,fq:3,vol:.4,trem:.3,tremr:30});sweep(.6,.4,.9,800,500);return 1.5},
+  creak:()=>{vox({pts:[[0,320],[1,520]],dur:.5,ff:1300,fq:8,vol:.4,trem:.4,tremr:40});return .5},
+  glug:()=>{[0,.17,.34].forEach(w=>tone(300,.12,'sine',.35,w,520));return .5},
+  crunchy:()=>{for(let i=0;i<4;i++)noise(.07,.6,i*.17,1200);return .7},
+  yummy:()=>{vox({type:'triangle',pts:[[0,420],[1,560]],dur:.5,filt:'lowpass',ff:1500,fq:1,vol:.4});sGiggle(.5);return .85},
   neigh:()=>{vox({pts:[[0,700],[.15,1100],[.6,800],[1,520]],dur:1.1,ff:1500,fq:2,vol:.4,vib:45,vibr:13});return 1.1},
   heehaw:()=>{[0,.6].forEach(w=>{vox({pts:[[0,820],[1,760]],dur:.28,ff:1600,fq:3,vol:.4,when:w});vox({pts:[[0,360],[1,300]],dur:.3,ff:900,fq:3,vol:.45,when:w+.3});});return 1.2},
   gobble:()=>{[0,.4].forEach(w=>vox({type:'square',pts:[[0,620],[1,420]],dur:.32,ff:1200,fq:3,vol:.3,when:w,trem:.5,tremr:26}));return .75},
@@ -282,16 +322,19 @@ function sayAs(k,text){speak(text,mixVoices?(PITCH[k]||1.1):1.15,mixVoices?(RATE
 function speak(text,pitch=1.1,rate=.85,vo=null){try{const u=new SpeechSynthesisUtterance(text);u.rate=rate;u.pitch=pitch;u.volume=.85;const v=vo||voice;if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
 function playCheer(){if(!ac||!cheerBuf)return false;playBuf(cheerBuf,1.2);return true;}
 const LINES={
+  goes:[(n,w)=>`The ${n} goes ${w}!`,(n,w)=>`${w}! It's the ${n}!`,(n,w)=>`${w}! Look, ${art(n)} ${n}!`],
+  food:[n=>`Yum yum, ${n}!`,n=>`Mmm, ${art(n)} ${n}!`,n=>`Yummy ${n}!`,n=>`${n.charAt(0).toUpperCase()+n.slice(1)}! Yum!`],
   says:[(n,w)=>`The ${n} says ${w}!`,(n,w)=>`${w}! says the ${n}.`,(n,w)=>`${w}! It's the ${n}!`],
-  name:[n=>`${n}!`,n=>`Hi there, ${n.toLowerCase()}!`,n=>`Peekaboo, ${n.toLowerCase()}!`,n=>`Hello, little ${n.toLowerCase()}!`,n=>`It's a ${n.toLowerCase()}!`,n=>`Hello, ${n.toLowerCase()}!`,n=>`A ${n.toLowerCase()}!`,n=>`That's the ${n.toLowerCase()}!`,n=>`Look, a ${n.toLowerCase()}!`],
+  name:[n=>`${n}!`,n=>`Hi there, ${n.toLowerCase()}!`,n=>`Peekaboo, ${n.toLowerCase()}!`,n=>`Hello, little ${n.toLowerCase()}!`,n=>`It's ${art(n)} ${n.toLowerCase()}!`,n=>`Hello, ${n.toLowerCase()}!`,n=>`${art(n)==='an'?'An':'A'} ${n.toLowerCase()}!`,n=>`That's the ${n.toLowerCase()}!`,n=>`Look, ${art(n)} ${n.toLowerCase()}!`],
   fam:[n=>`Mummy ${n} and baby ${n}!`,n=>`A ${n} and her baby!`,n=>`Baby ${n} came too!`],
   yay:['Yay','Well done','Good job','Super','Wow','You did it','Brilliant','Hooray','Amazing','Fantastic','High five','Clever you','Yippee','Woo hoo'],
   found:[n=>`Yes! You found the ${n}!`,n=>`There it is! The ${n}!`,n=>`Well done! That's the ${n}!`,n=>`You found it! The ${n}!`],
   ask:[n=>`Where's the ${n}?`,n=>`Can you find the ${n}?`,n=>`Where is the ${n} hiding?`,n=>`Tap the ${n}!`],
   yum:['Yum yum!','Mmm, tasty!','Munch munch!','Delicious!','Nom nom nom!','Thank you!','More please!','Crunchy munchy!'],
-  big:[n=>`Big ${n}!`,n=>`Wow, a giant ${n}!`,n=>`Whoa! What a big ${n}!`],
+  big:[n=>`Big ${n}!`,n=>`Wow, ${art('giant')} giant ${n}!`,n=>`Whoa! What a big ${n}!`],
   party:['Hooray','Party time','Let\'s dance','Yippee']};
 const an=k=>A[k].n.toLowerCase();
+const art=n=>/^[aeiou]/i.test(n)?'an':'a';
 function cheer(word){
   try{speechSynthesis.cancel()}catch(e){}
   if(!playCheer())speak(kidName?`${word}, ${kidName}!`:`${word}!`,1.2);
@@ -316,10 +359,20 @@ const A={
   dolphin:{n:'Dolphin',img:'dolphin',syn:'dolphin',w:'eee eee'},whale:{n:'Whale',img:'spouting_whale',syn:'whale',w:'woooo'},octopus:{n:'Octopus',img:'octopus',syn:'bloop',w:'bloop bloop'},
   crab:{n:'Crab',img:'crab',syn:'click',w:'click clack'},turtle:{n:'Turtle',img:'turtle',syn:'blub',w:'blub'}
 };
+const THINGS={car:{n:'Car',img:'automobile',syn:'carbeep',it:1,w:'beep beep'},bus:{n:'Bus',img:'bus',syn:'bushorn',it:1,w:'beep beep'},train:{n:'Train',img:'locomotive',syn:'choo',it:1,w:'choo choo'},plane:{n:'Aeroplane',img:'airplane',syn:'plane',it:1,w:'zoom'},boat:{n:'Boat',img:'sailboat',syn:'boathorn',it:1,w:'toot toot'},bike:{n:'Bike',img:'bicycle',syn:'bikebell',it:1,w:'ding ding'},fireengine:{n:'Fire engine',img:'fire_engine',syn:'siren',it:1,w:'nee naw'},policecar:{n:'Police car',img:'police_car',syn:'siren',it:1,w:'nee naw'},tractor:{n:'Tractor',img:'tractor',syn:'putt',it:1,w:'putt putt'},rocket:{n:'Rocket',img:'rocket',syn:'rocket',it:1,w:'whoosh'},helicopter:{n:'Helicopter',img:'helicopter',syn:'chop',it:1,w:'chop chop'},scooter:{n:'Scooter',img:'kick_scooter',syn:'whee',it:1,w:'wheee'},ball:{n:'Ball',img:'soccer_ball',syn:'boing',it:1,w:'bounce bounce'},bigball:{n:'Big ball',img:'basketball',syn:'boing',it:1,w:'bounce'},teddy:{n:'Teddy',img:'teddy_bear',syn:'squeaky',it:1,w:'hug hug'},drum:{n:'Drum',img:'drum',syn:'drum',it:1,w:'boom boom'},guitar:{n:'Guitar',img:'guitar',syn:'strum',it:1,w:'strum strum'},trumpet:{n:'Trumpet',img:'trumpet',syn:'toot',it:1,w:'toot toot'},balloon:{n:'Balloon',img:'balloon',syn:'squeaky',it:1,w:'pop'},kite:{n:'Kite',img:'kite',syn:'wind',it:1,w:'whoosh'},crayon:{n:'Crayon',img:'crayon',syn:'scribble',it:1,w:'scribble scribble'},bell:{n:'Bell',img:'bell',syn:'bell',it:1,w:'ding dong'},cup:{n:'Cup',img:'hot_beverage',syn:'clink',it:1,w:'slurp'},spoon:{n:'Spoon',img:'spoon',syn:'clink',it:1,w:'clink clink'},teapot:{n:'Teapot',img:'teapot',syn:'kettle',it:1,w:'whistle'},shoe:{n:'Shoe',img:'running_shoe',syn:'step',it:1,w:'stomp stomp'},sock:{n:'Sock',img:'socks',syn:'swish',it:1,w:'swish'},hat:{n:'Hat',img:'billed_cap',syn:'pop',it:1,w:'pop'},book:{n:'Book',img:'closed_book',syn:'page',it:1,w:'flip flip'},phone:{n:'Phone',img:'mobile_phone',syn:'ring',it:1,w:'ring ring'},clock:{n:'Clock',img:'alarm_clock',syn:'ticktock',it:1,w:'tick tock'},key:{n:'Key',img:'key',syn:'jingle',it:1,w:'jingle jingle'},toothbrush:{n:'Toothbrush',img:'toothbrush',syn:'brush',it:1,w:'brush brush'},umbrella:{n:'Umbrella',img:'umbrella',syn:'rain',it:1,w:'pitter patter'},bed:{n:'Bed',img:'bed',syn:'snore',it:1,w:'snore'},chair:{n:'Chair',img:'chair',syn:'creak',it:1,w:'creak'},bottle:{n:'Bottle',img:'baby_bottle',syn:'glug',it:1,w:'glug glug'},apple:{n:'Apple',img:'red_apple',syn:'crunchy',it:1,food:1},banana:{n:'Banana',img:'banana',syn:'yummy',it:1,food:1},cheese:{n:'Cheese',img:'cheese_wedge',syn:'yummy',it:1,food:1},watermelon:{n:'Watermelon',img:'watermelon',syn:'crunchy',it:1,food:1},bread:{n:'Bread',img:'bread',syn:'yummy',it:1,food:1},cookie:{n:'Cookie',img:'cookie',syn:'crunchy',it:1,food:1},icecream:{n:'Ice cream',img:'soft_ice_cream',syn:'yummy',it:1,food:1},pizza:{n:'Pizza',img:'pizza',syn:'yummy',it:1,food:1},lollipop:{n:'Lollipop',img:'lollipop',syn:'yummy',it:1,food:1},tomato:{n:'Tomato',img:'tomato',syn:'yummy',it:1,food:1},broccoli:{n:'Broccoli',img:'broccoli',syn:'crunchy',it:1,food:1},egg:{n:'Egg',img:'egg',syn:'yummy',it:1,food:1},carrot:{n:'Carrot',img:'carrot',syn:'crunchy',it:1,food:1},strawberry:{n:'Strawberry',img:'strawberry',syn:'yummy',it:1,food:1}};
+Object.assign(A,THINGS);
 const SC=[{an:['cow','pig','sheep','rooster','chicken','dog','horse','donkey','goat','turkey','rabbit'],fl:'balloon'},{an:['duck','frog','cat','bird','chick','dog','crab','penguin','turtle','rabbit'],fl:'bubble'},
   {an:['lion','elephant','monkey','snake','bee','bird','tiger','parrot'],fl:'balloon'},{an:['owl','frog','cat','mouse','bear','dog'],fl:'star'},
   {an:['fish','dolphin','whale','octopus','crab','turtle','penguin'],fl:'bubble'}];
-Object.values(A).forEach(a=>{const i=new Image();i.src='img/'+a.img+'.png'});
+const SCT=[['cup','spoon','teapot','shoe','sock','hat','book','phone','clock','key','toothbrush','umbrella','bed','chair','bottle'],
+  ['car','bus','train','plane','boat','bike','fireengine','policecar','tractor','rocket','helicopter','scooter'],
+  ['ball','bigball','teddy','drum','guitar','trumpet','balloon','kite','crayon','bell'],
+  ['apple','banana','cheese','watermelon','bread','cookie','icecream','pizza','lollipop','tomato','broccoli','egg','carrot','strawberry'],
+  ['car','train','plane','boat','rocket','helicopter','ball','drum','bell','teddy']];
+/* what can pop up now: animals, things, or both */
+function pool(){return mode==='things'?SCT[si]:mode==='both'?SC[si].an.concat(SCT[si]):SC[si].an;}
+let preloaded=false;function preload(){if(preloaded)return;preloaded=true;Object.values(A).forEach(a=>{const i=new Image();i.src='img/'+a.img+'.png'});}
+setTimeout(preload,1500);
 const BABY={horse:'horse',goat:'goat',rabbit:'rabbit',tiger:'tiger',dolphin:'dolphin',whale:'spouting_whale',penguin:'penguin',fish:'tropical_fish',turtle:'turtle',donkey:'donkey',cow:'cow',pig:'pig',sheep:'ewe',dog:'dog',cat:'cat',duck:'baby_chick',chicken:'baby_chick',elephant:'elephant',monkey:'monkey',lion:'lion',bear:'bear',frog:'frog',owl:'owl'};
 function critter(k){return `<img src="img/${A[k].img}.png" alt="" draggable="false">`;}
 /* ---------- scene decor ---------- */
@@ -354,7 +407,7 @@ let taps=0,pops=0,partying=false,started=false,giantUp=false,giantKind='cow';
 const later=(o,t,ms,f)=>setTimeout(()=>{if(o.tok===t&&!o.hit)f()},ms);
 function popUp(o,noPeek){
   if(o.up||o.busy)return;pops++;
-  const list=SC[si].an;o.kind=(pops>5&&Math.random()<.08)?'unicorn':list[Math.floor(Math.random()*list.length)];
+  const list=pool();o.kind=(mode!=='things'&&pops>5&&Math.random()<.08)?'unicorn':list[Math.floor(Math.random()*list.length)];
   o.fam=!!(BABY[o.kind]&&!partying&&Math.random()<.3);o.crit.className='crit'+(o.fam?' fam':'');
   o.crit.innerHTML=o.fam?critter(o.kind).replace('<img ','<img class="par" ')+`<img class="baby" src="img/${BABY[o.kind]}.png" alt="" draggable="false">`:critter(o.kind);void o.crit.offsetWidth;
   if(o.fam)setTimeout(()=>{if(o.up)scaled(G.babypeep,()=>tone(1500,.1,'sine',.12,0,2200))},1300);
@@ -384,7 +437,7 @@ function hit(o){
   const nameAt=(d+.25)*1000,lc=a.n.toLowerCase(),found=quest&&quest.kind===o.kind;
   const doCheer=!found&&taps%3===0&&taps%8!==0;
   if(found){endQuest();setTimeout(()=>{speak(pick(LINES.found)(lc),1.2,.85);rain(60);sMagic();},nameAt);setTimeout(()=>cheer(pick(LINES.yay)),nameAt+1900);}
-  else if(sayWords)setTimeout(()=>sayAs(o.kind,o.fam?pick(LINES.fam)(lc):(a.w&&Math.random()<.4)?pick(LINES.says)(lc,a.w):pick(LINES.name)(a.n)),nameAt);
+  else if(sayWords)setTimeout(()=>sayAs(o.kind,o.fam?pick(LINES.fam)(lc):a.food?(Math.random()<.5?pick(LINES.food)(lc):pick(LINES.name)(a.n)):(a.w&&Math.random()<.4)?pick(a.it?LINES.goes:LINES.says)(lc,a.w):pick(LINES.name)(a.n)),nameAt);
   if(doCheer)setTimeout(()=>cheer(pick(LINES.yay)),nameAt+(sayWords?(o.fam?1900:1000):0));
   setTimeout(()=>{if(o.sq)return;sendDown(o);setTimeout(refill,700);},Math.max(1300,nameAt+(found?2600:o.fam?1600:700)));
   if(taps%8===0)setTimeout(party,800);else if(taps%16===12)setTimeout(showGiant,1600);else if(taps%8===5&&Math.random()<.6)setTimeout(bunch,1200);
@@ -404,7 +457,7 @@ setInterval(()=>{const now=performance.now();holes.forEach(o=>{if(o.up&&!o.hit&&
 /* giant surprise: rises from the bottom, any tap tickles it */
 function showGiant(){
   if(giantUp||partying)return;giantUp=true;holes.forEach(o=>{if(o.up&&!o.hit)sendDown(o)});
-  const l=SC[si].an;giantKind=l[Math.floor(Math.random()*l.length)];
+  const l=pool();giantKind=l[Math.floor(Math.random()*l.length)];
   giantEl.className='giant';giantEl.innerHTML=critter(giantKind);void giantEl.offsetWidth;
   setTimeout(()=>{giantEl.classList.add('up');sRumble();setTimeout(()=>sGiggle(),1400);},500);
 }
@@ -459,7 +512,7 @@ let lastF=0;
 const FOOD=['carrot','banana','red_apple','strawberry'].map(n=>{const i=new Image();i.src='img/'+n+'.png';return i;});
 function spawnF(now){
   if(!started||F.length>=3||now-lastF<2600||partying)return;lastF=now;
-  const food=taps>=2&&Math.random()<.35,k=food?'food':SC[si].fl,s=U*(.075+Math.random()*.03),rise=k!=='flake'&&k!=='star';
+  const food=mode!=='things'&&taps>=2&&Math.random()<.35,k=food?'food':SC[si].fl,s=U*(.075+Math.random()*.03),rise=k!=='flake'&&k!=='star';
   F.push({k,img:food?FOOD[Math.floor(Math.random()*FOOD.length)]:null,s,x:s+Math.random()*(W-2*s),y:rise?H+s*2:-s*2,vy:(rise?-1:1)*(U/700)*(.6+Math.random()*.5),ph:Math.random()*6,c:PC[Math.floor(Math.random()*6)],born:now});
 }
 function drawF(f,t){
@@ -529,12 +582,13 @@ function fsUi(){fsBtn.classList.toggle('show',fsOK&&!isFull()&&started);setTimeo
 document.addEventListener('fullscreenchange',fsUi);document.addEventListener('webkitfullscreenchange',fsUi);
 /* ---------- grown-up panel ---------- */
 const gear=$('gear');let holdT=0,panelOpen=false;
-function openPanel(){panelOpen=true;gear.classList.remove('hold');panel.hidden=false;$('nm').value=kidName;$('words').checked=sayWords;$('vibe').checked=vibeOn;$('mix').checked=mixVoices;$('vibenote').hidden=canVibe;pickVoice();}
+function openPanel(){panelOpen=true;gear.classList.remove('hold');panel.hidden=false;$('nm').value=kidName;$('words').checked=sayWords;$('vibe').checked=vibeOn;$('mix').checked=mixVoices;$('mode').value=mode;$('vibenote').hidden=canVibe;pickVoice();}
 function closePanel(){panelOpen=false;panel.hidden=true;try{document.activeElement.blur()}catch(e){}}
 function stopHold(){clearTimeout(holdT);gear.classList.remove('hold');}
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>gear.addEventListener(ev,stopHold));
 $('nm').addEventListener('input',e=>{kidName=e.target.value.trim();store.set('name',kidName);});
 $('vibe').addEventListener('change',e=>{vibeOn=e.target.checked;store.set('vibe',vibeOn?'1':'0');if(vibeOn)buzz(60);});
+$('mode').addEventListener('change',e=>{mode=e.target.value;store.set('mode',mode);preload();endQuest();holes.forEach(o=>{if(o.up)sendDown(o)});setTimeout(refill,800);});
 $('mix').addEventListener('change',e=>{mixVoices=e.target.checked;store.set('mix',mixVoices?'1':'0');});
 $('words').addEventListener('change',e=>{sayWords=e.target.checked;store.set('words',sayWords?'1':'0');});
 $('vsel').addEventListener('change',e=>{voice=voices.find(v=>v.voiceURI===e.target.value)||voice;store.set('voice',e.target.value);});
