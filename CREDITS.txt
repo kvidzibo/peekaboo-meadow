@@ -2,3 +2,4 @@ Peekaboo Meadow
 Animal and food pictures: Microsoft Fluent Emoji (https://github.com/microsoft/fluentui-emoji), MIT License, Copyright (c) Microsoft Corporation.
 Animal recordings: public-domain (CC0) clips from Freesound users felix.blume, odilonmarcenaro, esperri, ipears1, tuberatanka, Oneirophile, bob58, jsbarrett, eksaa, maphill and urupin, via the ESC-50 dataset (https://github.com/karolpiczak/ESC-50).
 Other sounds are generated in the page.
+Voice: recorded with the Kokoro-82M text-to-speech model (Apache-2.0, by hexgrad), voice af_heart and others.
