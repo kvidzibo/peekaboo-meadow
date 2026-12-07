@@ -164,7 +164,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-in
 const $=id=>document.getElementById(id);
 const field=$('field'),cv=$('fx'),cx=cv.getContext('2d'),giantEl=$('giant'),panel=$('panel');
 /* ---------- settings ---------- */
-const APP_VER='2026-12-06 #11',WHATS_NEW='Natural recorded voice for every animal and thing, and an update notice like this one.';
+const APP_VER='2026-12-07 #12',WHATS_NEW='Stronger buzz when she taps an animal or thing.';
 const store={get(k,d){try{const v=localStorage.getItem('pm-'+k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('pm-'+k,v)}catch(e){}}};
 let mode=store.get('mode','animals'),mixVoices=store.get('mix2','0')==='1',kidName=store.get('name',''),sayWords=store.get('words','1')==='1',vibeOn=store.get('vibe','1')==='1',buzzMissed=false;
 /* ---------- audio ---------- */
@@ -456,7 +456,7 @@ function sendDown(o){o.crit.classList.remove('up','peek','hit','dance','hint','m
 function hit(o){
   if(!o.up||o.hit)return;o.hit=true;o.tok++;taps++;
   const a=A[o.kind];o.crit.classList.remove('peek','wave','v0','v1','v2','v3','v4','v5');o.crit.classList.add('up','hit',pick(['v0','v1','v2','v3','v4','v5']));
-  stopVoice();
+  stopVoice();buzzMissed=buzz([70,50,110])?false:[70,50,110];
   sPop();let d=animalNoise(a);burst(o.cx,o.cy-o.r*.4,26,true);
   if(o.fam)d+=babyNoise(a,d+.1)+.1;
   if(o.kind==='unicorn')rain(50);
@@ -644,7 +644,7 @@ const startEl=$('start');
 function begin(){if(started)return;started=true;window.__started=true;loadSprite('generic');if(NAMED)loadSprite('named');unlock();startEl.remove();sParty();rain(60);setTimeout(()=>cheer('Hi'),1500);refill();fsUi();}
 function onDown(e){
   if(panelOpen)return;e.preventDefault();unlock();
-  buzzMissed=!buzz(30);
+  buzzMissed=buzz(40)?false:40;
   if(!started){begin();return;}
   if(e.target.closest&&e.target.closest('#gear')){clearTimeout(holdT);gear.classList.add('hold');holdT=setTimeout(openPanel,2000);return;}
   if(e.target.closest&&e.target.closest('#fs')){sTwinkle();return;}
@@ -661,7 +661,7 @@ function onDown(e){
 }
 document.addEventListener('pointerdown',onDown,{passive:false});
 /* touch only grants user activation on release, so full screen is requested there */
-function onUp(e){if(e&&e.type==='pointerup'&&buzzMissed&&!panelOpen){buzzMissed=false;buzz(30);}if(e&&e.pointerId!=null)sqEnd(e.pointerId);if(started&&!panelOpen)goFull();}
+function onUp(e){if(e&&e.type==='pointerup'&&buzzMissed&&!panelOpen){const p=buzzMissed;buzzMissed=false;buzz(p);}if(e&&e.pointerId!=null)sqEnd(e.pointerId);if(started&&!panelOpen)goFull();}
 document.addEventListener('pointercancel',e=>sqEnd(e.pointerId));
 document.addEventListener('pointerup',onUp);document.addEventListener('touchend',onUp);document.addEventListener('click',onUp);
 ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(ev=>
